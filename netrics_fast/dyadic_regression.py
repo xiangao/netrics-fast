@@ -141,19 +141,36 @@ def dyadic_regression(Y, R, id_i, id_j, directed=False, cov="DR_bc",
             if not silent:
                 print(f"  Hajek scatter-add: {end:,}/{n:,} ({100 * end / n:.0f}%)")
 
+        if directed and cov == "DR_bc":
+            # Pair reciprocal scores by their endpoints, independent of row order.
+            keys = np.minimum(idx_i_mapped, idx_j_mapped) * N + np.maximum(idx_i_mapped, idx_j_mapped)
+            order = np.argsort(keys)
+            starts = np.r_[0, np.flatnonzero(np.diff(keys[order])) + 1]
+            ends = np.r_[starts[1:], n]
+            if np.any(ends - starts != 2) or np.any(idx_i_mapped == idx_j_mapped):
+                raise ValueError("Directed DR_bc requires reciprocal observations for every pair")
+            first, second = order[starts], order[starts + 1]
+            if np.any(idx_i_mapped[first] != idx_j_mapped[second]):
+                raise ValueError("Directed DR_bc requires both directions of each pair")
+            Sigma2 = np.zeros((K, K))
+            for start in range(0, len(first), chunk_size):
+                left = first[start:start + chunk_size]
+                right = second[start:start + chunk_size]
+                scores = R[left] * resid[left, None] + R[right] * resid[right, None]
+                Sigma2 += scores.T @ scores
+            Sigma2 /= 2 * n
+
         # s_bar_l = agent_sum / agent_count
         s_bar = agent_sum / agent_count[:, np.newaxis]
         Sigma1 = (s_bar.T @ s_bar) / N
 
-        # Multiplier: 4 for undirected, 1 for directed
-        mult = 1 if directed else 4
 
         if cov == "DR_bc":
             middle = Sigma1 - 0.5 * Sigma2 / (N - 1)
         else:  # "DR"
             middle = Sigma1
 
-        vcov = mult * (iGamma @ middle @ iGamma) / N
+        vcov = 4 * (iGamma @ middle @ iGamma) / N
 
         # Enforce positive definiteness
         eigvals, eigvecs = np.linalg.eig(vcov)
