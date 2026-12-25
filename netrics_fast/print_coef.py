@@ -1,8 +1,8 @@
 """
 Coefficient table printer.
 
-Based on Bryan S. Graham's ipt.print_coef (July 2017, revised September 2018).
-Adapted with attribution for netrics-fast.
+I used Bryan S. Graham’s ipt.print_coef as the starting point for the table in netrics-fast.
+His original is dated July 2017 and his revision September 2018.
 """
 
 import numpy as np
@@ -10,7 +10,8 @@ import numpy as np
 
 def print_coef(beta, vcov, var_names=None, alpha=0.05):
     """
-    Print a formatted coefficient table with standard errors and confidence intervals.
+    For each coefficient I print the estimate. Next to it I put the standard error and the
+    confidence interval.
 
     Parameters
     ----------

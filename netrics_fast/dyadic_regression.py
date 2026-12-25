@@ -1,9 +1,10 @@
 """
 Memory-efficient OLS dyadic regression with DR_bc standard errors.
 
-Implements Graham (forthcoming, Handbook of Econometrics) bias-corrected
-dyadic-robust variance estimator using a chunked O(nK) scatter-add Hajek
-projection that avoids materializing the full n×K score matrix.
+Say we have a million pairs and just a few thousand people. We can add the scores to each
+person’s total as we go along. We never have to keep all n×K entries. For Graham’s
+bias-corrected dyadic-robust variance (forthcoming, Handbook of Econometrics) I do the
+scatter-add Hajek projection in chunks in O(nK) operations.
 
 Key memory savings vs. netrics.dyadic_regression:
   - OLS via R'R / R'Y (K×K), not storing n×K score matrix
